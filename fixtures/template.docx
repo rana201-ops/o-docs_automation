@@ -1,0 +1,27 @@
+<<[servicerName]>>
+HOME LOAN ACCOUNT STATEMENT
+BORROWER DETAILS
+<<[borrower1_FirstName]>> <<[borrower1_LastName]>>
+<<[mailingAddress]>>
+<<[mailingCity]>>, <<[mailingStateCode]>> <<[mailingZIP]>>	STATEMENT DETAILS
+Statement Date: <<[StatementDate]>>
+Account Number: <<[AccountNumber]>>
+Loan Number: <<[LoanNumber]>>
+PROPERTY & SERVICER INFORMATION
+Property Address	<<[PropertyAddress]>>, <<[PropertyCity]>>, <<[PropertyStateCode]>> <<[PropertyZip]>>
+Servicer Mailing Address	<<[lenderAddressOverride]>>, <<[lenderCityOverride]>>, <<[lenderStateCodeOverride]>> <<[lenderZipOverride]>>
+Customer Service	<<[plscustomerservicenumber]>>  |  <<[website]>>
+LOAN SUMMARY
+Outstanding Principal Balance	$<<[OutstandingPrincipalBalance]>>
+Interest Rate	<<[InterestRate]>>
+Regular Monthly Payment	$<<[RegularMonthlyPayment]>>
+Current Payment Amount	$<<[CurrentPaymentAmount]>>
+Principal Due / Interest Due	$<<[PrincipalDue]>>  /  $<<[InterestChargeDue]>>
+PAYMENT DUE
+Total Amount Due	$<<[TotalAmountDue]>>
+Payment Due Date	<<[Paymentduedate]>>
+Past Due Amount	$<<[PastDueAmount]>>
+RECENT TRANSACTION HISTORY
+Posted Date	Description	Amount	Balance
+<<foreach [item in TransactionHistory]>><<[item["TransactionPostedDate"]]>>	<<[item["Description"]]>>	$<<[item["Amount"]]>>	$<<[item["Balance"]]>> <</foreach>>
+For questions about this statement, contact <<[servicerName]>>.

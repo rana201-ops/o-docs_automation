@@ -1,0 +1,67 @@
+{
+  "servicerName": "LoanCare LLC",
+  "borrower1_FirstName": "DAWNA",
+  "borrower1_LastName": "VLAUN",
+  "mailingAddress": "440 KILLIAN AVENUE",
+  "mailingCity": "CONVERSE",
+  "mailingStateCode": "MS",
+  "mailingZIP": "78109",
+  "StatementDate": "06/03/2026",
+  "AccountNumber": "0000123456",
+  "LoanNumber": "6288475700",
+  "StatementStartDate": "01/05/2026",
+  "StatementClosingDate": "01/06/2026",
+  "Paymentduedate": "06/15/2026",
+  "PropertyAddress": "421 KILLIAN AVENUE",
+  "PropertyCity": "CONVERSE",
+  "PropertyStateCode": "TX",
+  "PropertyZip": "78119",
+  "lenderAddressOverride": "P.O. Box 8068",
+  "lenderCityOverride": "Virginia Beach",
+  "lenderStateCodeOverride": "VA",
+  "lenderZipOverride": "23450",
+  "plscustomerservicenumber": "556-984-4514",
+  "website": "www.abcmortgage.com",
+  "OutstandingPrincipalBalance": 250000.0,
+  "InterestRate": "4.25%",
+  "RegularMonthlyPayment": 2300.0,
+  "CurrentPaymentAmount": 1071.89,
+  "PrincipalDue": 548.46,
+  "InterestChargeDue": 523.43,
+  "EscrowDue": 0.0,
+  "LateCharges": 15.0,
+  "TotalAmountDue": 1850.75,
+  "PastDueAmount": 0.0,
+  "TransactionHistory": [
+    {
+      "TransactionPostedDate": "03/18/2026",
+      "Description": "Payment Received - Thank You",
+      "Amount": 1147.43,
+      "Balance": 95980.19
+    },
+    {
+      "TransactionPostedDate": "03/01/2026",
+      "Description": "Monthly Payment Due",
+      "Amount": 1147.43,
+      "Balance": 97127.62
+    },
+    {
+      "TransactionPostedDate": "02/18/2026",
+      "Description": "Payment Received - Thank You",
+      "Amount": 1147.43,
+      "Balance": 97977.87
+    },
+    {
+      "TransactionPostedDate": "02/01/2026",
+      "Description": "Monthly Payment Due",
+      "Amount": 1147.43,
+      "Balance": 99125.3
+    },
+    {
+      "TransactionPostedDate": "01/18/2026",
+      "Description": "Payment Received - Thank You",
+      "Amount": 1147.43,
+      "Balance": 99970.4
+    }
+  ]
+}
