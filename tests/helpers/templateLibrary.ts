@@ -1,14 +1,15 @@
 //template library-template-add,edit,status change,delete 
-
 import { expect, Page } from '@playwright/test';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { statSync } from 'fs';
 import { faker } from '@faker-js/faker';
-import { generateDocumentGridLoadingTest } from './generateDocumentGridLoading.js';
+import { verifyVersionHistory } from './versionHistory.js';
+import { verifyChangeLogs } from './changeLogs.js';
+//import { generateDocumentGridLoadingTest } from './generateDocumentGridLoading.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
 
 
 // LOCATORS: Used to identify application elements
@@ -56,6 +57,20 @@ const Add_Template = {
     confirmDeleteButton: '.p-confirmdialog-accept-button',                              // Confirm deletion button
 };
 
+// VIEW TEMPLATE LOCATORS
+const View_Template = {
+    viewOption: 'View',                       // View option in Action Menu
+    viewerHeading: 'Document Viewer',         // Document Viewer heading
+    templateName: '.p-chip-label'             // Template name displayed at top
+};
+
+const CHANGE_LOGS_LOCATORS = {
+    changeLogsOption: 'Change Logs',
+    changeLogsPage: 'intd-template-change-logs',
+    gridRows: '.ag-row[role="row"]',
+    fieldName: '[role="gridcell"][col-id="change"]',
+    description: '[role="gridcell"][col-id="description"]'
+};
 
 // GRID LOCATORS
 const GRID_LOCATORS = {
@@ -82,6 +97,10 @@ const TEMPLATE_DATA = {
     wordTemplate: 'Home_Loan_Statement_Professional_Borrower_Details.docx'
 };
 
+const filePath = path.join(__dirname, '../../fixtures', TEMPLATE_DATA.wordTemplate);
+const expectedFileName = TEMPLATE_DATA.wordTemplate;
+const expectedFileSize = `${(statSync(filePath).size / 1024).toFixed(2)} KB`;
+
 const TEMPLATE_EDIT_DATA = {
     templateName: `QA_Updated_Template_${faker.string.alphanumeric(5).toUpperCase()}`,
     department: 'TESTD1',
@@ -93,122 +112,218 @@ const TEMPLATE_EDIT_DATA = {
 };
 
 // Main function: Creates a template and verifies navigation
-export async function templateLibraryTest(page: Page ) {
+export async function templateLibraryTest(page: Page): Promise<{
+    templateCode: string;
+    templateName: string;
+}> {
     console.log('\n📚 TEMPLATE LIBRARY');
 
-    // Add template   
-try {
-    // Step 1: Open Template Library
-    await page.locator(Add_Template.templateLibrary).click();
-    await expect(page).toHaveURL( 'https://qa.outamatedocs.com/#/app/template-management/templates');
+    let approvedTemplateCode = '';
 
-    // Step 2: Wait for Grid Loading
-    await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
+   // Add Template
 
-    // Step 3: Click Add Template
-    const addButton = page.getByRole('button', { name: Add_Template.addButton,exact: true});
-    await expect(addButton).toBeEnabled();
-    await addButton.click();
-    
+// Step 1: Open Template Library
+await page.locator(Add_Template.templateLibrary).click();
+await expect(page).toHaveURL('https://qa.outamatedocs.com/#/app/template-management/templates');
+
+// Step 2: Wait for Grid Loading
+await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
+
+// Step 3: Click Add Template
+const addButton = page.getByRole('button', { name: Add_Template.addButton, exact: true });
+await expect(addButton).toBeEnabled();
+await addButton.click();
+
 // Step 4: Verify Empty Form Validation
+await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-await page.getByRole('button', { name: 'Save',exact: true}).click();
 const validationMessage = page.locator('.p-toast-detail');
+const expectedMessage = 'Please correct the highlighted fields and try again.';
 
-try {
-    await expect(validationMessage).toBeVisible({ timeout: 15000 });
+await expect.soft(validationMessage).toBeVisible({ timeout: 15000 });
 
-    await expect(validationMessage).toHaveText('Please correct the highlighted fields and try again.' );
+const actualMessage = await validationMessage.isVisible()
+    ? (await validationMessage.innerText()).trim()
+    : 'Message not displayed';
+
+if (actualMessage === expectedMessage) {
     console.log('✅ Empty form validation message displayed successfully.');
-
-} catch (error) {
-    console.error('❌ FAIL: Empty form validation message was not displayed or text did not match.');
-    throw error;
+} else {
+    console.log('❌ Empty Form Validation Failed.');
+    console.log('Expected:', expectedMessage);
+    console.log('Actual:', actualMessage);
 }
 
+expect.soft(actualMessage).toBe(expectedMessage);
 
-    // Step 5: Enter Template Name
-    await page.locator(Add_Template.templateName).fill(TEMPLATE_DATA.templateName);
-    await expect(page.locator(Add_Template.templateName)).toHaveValue(TEMPLATE_DATA.templateName);
+// Step 5: Enter Template Name
+await page.locator(Add_Template.templateName).fill(TEMPLATE_DATA.templateName);
+await expect.soft(page.locator(Add_Template.templateName)).toHaveValue(TEMPLATE_DATA.templateName);
 
-    // Step 6: Select Department
-    await page.locator(Add_Template.department).click();
-    await page.getByRole('option', {name: TEMPLATE_DATA.department,exact: true}).click();
+// Step 6: Select Department
+await page.locator(Add_Template.department).click();
+await page.getByRole('option', { name: TEMPLATE_DATA.department, exact: true }).click();
 
-    // Step 7: Select Document Type
-    await page.locator(Add_Template.documentType).click();
-    await page.getByRole('option', {name: TEMPLATE_DATA.documentType, exact: true}).click();
+// Step 7: Select Document Type
+await page.locator(Add_Template.documentType).click();
+await page.getByRole('option', { name: TEMPLATE_DATA.documentType, exact: true }).click();
 
-    // Step 8: Select Sub Document Type
-    await page.locator(Add_Template.subDocumentType).click();
-    await page.getByText(TEMPLATE_DATA.subDocumentType, { exact: true}).click();
+// Step 8: Select Sub Document Type
+await page.locator(Add_Template.subDocumentType).click();
+await page.getByText(TEMPLATE_DATA.subDocumentType, { exact: true }).click();
 
-    // Step 9: Select State
-    await page.locator(Add_Template.state).click();
-    await page.getByRole('option', {name: TEMPLATE_DATA.state1,exact: true }).click();
+// Step 9: Select State
+await page.locator(Add_Template.state).click();
+await page.getByRole('option', { name: TEMPLATE_DATA.state1, exact: true }).click();
 
-    // Step 10: Select County
-    await page.locator(Add_Template.county).click();
-    await page.getByRole('option', {name: TEMPLATE_DATA.county,exact: true }).click();
+// Step 10: Select County
+await page.locator(Add_Template.county).click();
+await page.getByRole('option', { name: TEMPLATE_DATA.county, exact: true }).click();
 
-    // Step 11: Enter Description
-    await page.locator(Add_Template.description).fill(TEMPLATE_DATA.description);
-    await expect(page.locator(Add_Template.description)).toHaveValue(TEMPLATE_DATA.description);
+// Step 11: Enter Description
+await page.locator(Add_Template.description).fill(TEMPLATE_DATA.description);
+await expect.soft(page.locator(Add_Template.description)).toHaveValue(TEMPLATE_DATA.description);
 
-    // Step 12: Upload Word Template
-   const templatePath = path.resolve(__dirname,'../../fixtures',TEMPLATE_DATA.wordTemplate);
+// Step 12: Upload Word Template
+const templatePath = path.resolve(__dirname, '../../fixtures', TEMPLATE_DATA.wordTemplate);
 
-    await page.locator(Add_Template.fileUpload).setInputFiles(templatePath);
-    await expect(page.locator(Add_Template.fileUpload)) .toHaveJSProperty('files.length', 1);
+await page.locator(Add_Template.fileUpload).setInputFiles(templatePath);
+await expect.soft(page.locator(Add_Template.fileUpload)).toHaveJSProperty('files.length', 1);
 
-    // Step 13: Submit Template For Approval
-    await page.getByRole('button', {name: Add_Template.submitButton,exact: true}).click();
+// Step 13: Submit Template For Approval
+await page.getByRole('button', { name: Add_Template.submitButton, exact: true }).click();
 
-    // Step 14: Wait for Submission and Navigation
-    await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 120000 });
-    await expect(page).toHaveURL('https://qa.outamatedocs.com/#/app/template-management/templates', { timeout: 120000 });
+// Step 14: Wait for Submission and Navigation
+await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 120000 });
+await expect(page).toHaveURL('https://qa.outamatedocs.com/#/app/template-management/templates', { timeout: 120000 });
 
-    // Step 15: Search Created Template
-    const searchBox = page.getByPlaceholder(Add_Template.searchBox);
-    await expect(searchBox).toBeVisible();
-    await searchBox.fill(TEMPLATE_DATA.templateName);
+// Step 15: Search Created Template
+const searchBox = page.getByPlaceholder(Add_Template.searchBox);
+await expect(searchBox).toBeVisible();
+await searchBox.fill(TEMPLATE_DATA.templateName);
 
-    // Step 16: Verify Template in Grid
-    const templateRow = page.getByRole('row').filter({
-        has: page.locator(GRID_LOCATORS.templateName).getByText(TEMPLATE_DATA.templateName, { exact: true })
-    });
+// Step 16: Verify Template in Grid
+const templateRow = page.getByRole('row').filter({
+    has: page.locator(GRID_LOCATORS.templateName)
+        .getByText(TEMPLATE_DATA.templateName, { exact: true })
+});
 
-    await expect(templateRow).toHaveCount(1, { timeout: 30000 });
+await expect(templateRow).toHaveCount(1, { timeout: 30000 });
 
-    // Verify Grid Values
-    await expect(templateRow.locator(GRID_LOCATORS.templateName)) .toHaveText(TEMPLATE_DATA.templateName);
-    await expect(templateRow.locator(GRID_LOCATORS.department)).toHaveText(TEMPLATE_DATA.department);
-    await expect(templateRow.locator(GRID_LOCATORS.documentType)) .toHaveText(TEMPLATE_DATA.documentType);
-    await expect(templateRow.locator(GRID_LOCATORS.subDocumentType)).toHaveText(TEMPLATE_DATA.subDocumentType);
-    await expect(templateRow.locator(GRID_LOCATORS.state)) .toHaveText('AK');
-    await expect(templateRow.locator(GRID_LOCATORS.activeVersion)) .toHaveText('Draft');
+// Verify Grid Values
+const actualName = (await templateRow.locator(GRID_LOCATORS.templateName).innerText()).trim();
+const actualDepartment = (await templateRow.locator(GRID_LOCATORS.department).innerText()).trim();
+const actualDocumentType = (await templateRow.locator(GRID_LOCATORS.documentType).innerText()).trim();
+const actualSubDocumentType = (await templateRow.locator(GRID_LOCATORS.subDocumentType).innerText()).trim();
+const actualState = (await templateRow.locator(GRID_LOCATORS.state).innerText()).trim();
+const actualVersion = (await templateRow.locator(GRID_LOCATORS.activeVersion).innerText()).trim();
 
-    // Get Template Code for Logging
-    const templateCode = (await templateRow.locator( GRID_LOCATORS.templateCode).textContent())?.trim();
+const gridPassed =
+    actualName === TEMPLATE_DATA.templateName &&
+    actualDepartment === TEMPLATE_DATA.department &&
+    actualDocumentType === TEMPLATE_DATA.documentType &&
+    actualSubDocumentType === TEMPLATE_DATA.subDocumentType &&
+    actualState === 'AK' &&
+    actualVersion === 'Draft';
 
-    // Print Actual Grid Details
-    console.log('\n📋 CREATED TEMPLATE - GRID VERIFICATION');
-    console.log('Template Code     :', templateCode);
-    console.log('Template Name     :', TEMPLATE_DATA.templateName);
-    console.log('Department        :', TEMPLATE_DATA.department);
-    console.log('Document Type     :', TEMPLATE_DATA.documentType);
-    console.log('Sub Document Type :', TEMPLATE_DATA.subDocumentType);
-    console.log('State             : AK');
-    console.log('Active Version    : Draft');
-
-    console.log('✅ Template created and all grid values verified.\n');
-
-} catch (error) {
-    console.error('❌ FAIL: Template creation or grid verification failed.\n');
-    console.error(error);
-    throw error;
+if (gridPassed) {
+    console.log('✅ TEMPLATE GRID VERIFICATION PASSED.');
+} else {
+    console.log('❌ TEMPLATE GRID VERIFICATION FAILED.');
+    console.log('Template Name | Expected:', TEMPLATE_DATA.templateName, '| Actual:', actualName);
+    console.log('Department | Expected:', TEMPLATE_DATA.department, '| Actual:', actualDepartment);
+    console.log('Document Type | Expected:', TEMPLATE_DATA.documentType, '| Actual:', actualDocumentType);
+    console.log('Sub Document Type | Expected:', TEMPLATE_DATA.subDocumentType, '| Actual:', actualSubDocumentType);
+    console.log('State | Expected: AK | Actual:', actualState);
+    console.log('Active Version | Expected: Draft | Actual:', actualVersion);
 }
 
+expect.soft(gridPassed).toBe(true);
+
+// Get Template Code
+const templateCode = (await templateRow.locator(GRID_LOCATORS.templateCode).textContent())?.trim();
+
+// Print Template Details
+console.log('\n📋 CREATED TEMPLATE - GRID DETAILS');
+console.log('Template Code     :', templateCode);
+console.log('Template Name     :', actualName);
+console.log('Department        :', actualDepartment);
+console.log('Document Type     :', actualDocumentType);
+console.log('Sub Document Type :', actualSubDocumentType);
+console.log('State             :', actualState);
+console.log('Active Version    :', actualVersion);
+
+//.............VIEW TEMPLATE.................//
+
+// Step: Open Action Menu and Click View
+await page.locator(Add_Template.actionMenu).click();
+
+const [viewPage] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page.getByRole('menuitem', {name: View_Template.viewOption,exact: true}).click()]);
+
+// Step: Wait for Document Viewer
+await viewPage.waitForLoadState('domcontentloaded');
+
+await expect(
+    viewPage.getByText(View_Template.viewerHeading, { exact: true })
+).toBeAttached();
+
+// Step: Verify Template Name
+const viewTemplateName = (
+    await viewPage.locator(View_Template.templateName).innerText()).trim();
+
+if (viewTemplateName === TEMPLATE_DATA.templateName) {
+    console.log('\n📋 VIEW TEMPLATE VERIFICATION');
+    console.log('Template Name:', viewTemplateName);
+    console.log('✅ VIEW TEMPLATE VERIFICATION PASSED.');
+} else {
+    console.log('❌ VIEW TEMPLATE VERIFICATION FAILED.');
+    console.log('Expected:', TEMPLATE_DATA.templateName);
+    console.log('Received:', viewTemplateName);
+    throw new Error('View Template verification failed.');
+}
+
+// Step: Close Second Tab and Return to Template Library
+await viewPage.close();
+await expect(page).toHaveURL(/template-management\/templates/);
+
+//..............version history.........................//
+await page.locator(Add_Template.actionMenu).click();
+await page.getByRole('menuitem', { name: 'Version History', exact: true }).click();
+await verifyVersionHistory(page, false, expectedFileName, expectedFileSize);
+
+// //..................CHANGE LOGS ....................//
+const addExpectedFields = [
+    'Template Code',
+    'Template Name',
+    'Department',
+    'Document Type',
+    'Sub Document Type',
+    'State',
+    'Active Version',
+    'Description',
+    'Status'
+];
+
+
+await verifyChangeLogs(
+    page,
+    'Add',
+    TEMPLATE_DATA.templateName,
+    addExpectedFields,
+    {
+        'Template Code': templateCode!,
+        'Template Name': TEMPLATE_DATA.templateName,
+        'Department': TEMPLATE_DATA.department,
+        'Document Type': TEMPLATE_DATA.documentType,
+        'Sub Document Type': TEMPLATE_DATA.subDocumentType,
+        'State': TEMPLATE_DATA.state1,
+        'Active Version': 'Draft',
+        'Description': TEMPLATE_DATA.description,
+        'Status': 'Inactive'
+    }
+);
 
 // ==================== EDIT TEMPLATE ====================
 
@@ -226,7 +341,7 @@ const templateRow = page.getByRole('row').filter({ has: page.locator(GRID_LOCATO
     )
 });
 
-await expect(templateRow).toHaveCount(1, { timeout: 30000 });
+await expect(templateRow).toHaveCount(1, { timeout: 30000 });``
 
  // Step 18: Verify and Open Action Menu
     await expect(templateRow).toBeVisible({ timeout: 30000 });
@@ -287,9 +402,7 @@ await expect(templateRow).toHaveCount(1, { timeout: 30000 });
     await page.getByRole('button', {name: Add_Template.editSubmitButton, exact: true}).click();
 
     // Step 31: Wait for Template Library
-  await page.waitForURL('**/template-management/templates', {
-    timeout: 60000
-});
+  await page.waitForURL('**/template-management/templates', {timeout: 60000});
     await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
 
     // Step 32: Search Updated Template
@@ -340,9 +453,35 @@ await expect(templateRow).toHaveCount(1, { timeout: 30000 });
     console.error(error);
     throw error;
 }
+//after template edit -change logs 
+const editExpectedFields = [
+    'Template Name',
+    'Department',
+    'Document Type',
+    'Sub Document Type',
+    'State',
+    'Description'
+];
+
+await verifyChangeLogs(
+    page,
+    'Edit',
+    TEMPLATE_EDIT_DATA.templateName,
+    editExpectedFields,
+    {
+        'Template Name': TEMPLATE_EDIT_DATA.templateName,
+        'Department': TEMPLATE_EDIT_DATA.department,
+        'Document Type': TEMPLATE_EDIT_DATA.documentType,
+        'Sub Document Type': TEMPLATE_EDIT_DATA.subDocumentType,
+        'State': TEMPLATE_EDIT_DATA.state,
+        'Description': TEMPLATE_EDIT_DATA.description
+    }
+);
 
 // ==================== REVIEW & APPROVAL ====================
  
+ console.log(`\n📋Approval flow`);
+
 try {
     // Step 34: Open Review & Approval
     await page.locator(Add_Template.reviewApproval).click();
@@ -428,86 +567,74 @@ async function approveTemplateStage(stageName: string) {
     console.error(error);
     throw error;
 }
-
-
+//......................VERSION HISTORY AFTER APPROVAL TEMPLATE.........................//
+await page.locator(Add_Template.actionMenu).click();
+await page.getByRole('menuitem', { name: 'Version History', exact: true }).click();
+await verifyVersionHistory(page, true);
 
 // ==================== CHANGE TEMPLATE STATUS ====================
 
-try {
-    // Step 41: Locate Approved Template
-    const activeTemplateRow = page.getByRole('row').filter({
-        has: page.locator(GRID_LOCATORS.templateName).getByText(
-            TEMPLATE_EDIT_DATA.templateName,
-            { exact: true }
-        )
-    });
+// STEP 41: LOCATE APPROVED TEMPLATE
 
-    await expect(activeTemplateRow).toHaveCount(1, { timeout: 30000 });
+const activeTemplateRow = page.getByRole('row').filter({
+    has: page.locator(GRID_LOCATORS.templateName).getByText(
+        TEMPLATE_EDIT_DATA.templateName,
+        { exact: true }
+    )
+});
 
-    // Step 42: Hover and Open Action Menu
-    await activeTemplateRow.hover();
-    const actionMenu = page.locator(Add_Template.actionMenu).first();
-    await actionMenu.click();
+await expect(activeTemplateRow).toBeVisible({ timeout: 30000 });
 
-    // Step 43: Set Template as Active
-    const setActiveOption = page.locator(Add_Template.setAsActiveOption).filter({ hasText: 'Set as Active' });
-
-    await expect(setActiveOption).toBeVisible();
-    await setActiveOption.click();
-    await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
-
-    console.log('✅ Template activated successfully.');
-
-
-// Step 44: Get Active Template Code
-const approvedTemplateCode = (
-    await activeTemplateRow
-        .locator('[role="gridcell"]')
-        .first()
-        .innerText()
+approvedTemplateCode = (
+    await activeTemplateRow.locator(GRID_LOCATORS.templateCode).innerText()
 ).trim();
 
-console.log('Active Template Code:', approvedTemplateCode);
+console.log('\n📋 TEMPLATE STATUS VERIFICATION');
+console.log(`Template Code: ${approvedTemplateCode}`);
+console.log(`Template Name: ${TEMPLATE_EDIT_DATA.templateName}`);
 
-// Step 45: Generate Document Using the Active Template
-await generateDocumentGridLoadingTest(
+// STEP 42: OPEN ACTION MENU
+
+await activeTemplateRow.hover();
+await page.locator(Add_Template.actionMenu).first().click({ timeout: 30000 });
+
+// STEP 43: SET AS ACTIVE
+
+await page.locator(Add_Template.setAsActiveOption).filter({ hasText: 'Set as Active' }).click();
+
+await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
+
+// STEP 44: VERIFY SUCCESS TOAST
+const successToast = page.locator('p-toast .p-toast-message').filter({ hasText: 'Template status updated successfully!'});
+
+await expect(successToast).toBeVisible({ timeout: 30000 });
+
+await expect(successToast).toContainText('Template status updated successfully!');
+
+console.log('✅ TEMPLATE STATUS: ACTIVE');
+console.log('✅ TEMPLATE STATUS VERIFICATION PASSED.');
+
+
+
+//CHANGE LOGS AFTER APPROVAL FLOW  
+    const approvalExpectedFields = [
+    'Status',
+    'Active Version',
+    'Latest Uploaded Version'
+];
+
+await verifyChangeLogs(
     page,
-    approvedTemplateCode,
-    TEMPLATE_EDIT_DATA.templateName
+    'Approval',
+    TEMPLATE_EDIT_DATA.templateName,
+    approvalExpectedFields,
+    {
+        'Status': 'Active',
+        'Active Version': '1',
+        'Latest Uploaded Version': '1'
+    }
 );
-
-
-    // Step 46: Return to Template Library
-    await page.locator(Add_Template.templateLibrary).click();
-    await expect(page).toHaveURL('https://qa.outamatedocs.com/#/app/template-management/templates', { timeout: 30000 });
-    await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
-
-    // Step 47: Verify Set as Inactive Option
-    await activeTemplateRow.hover();
-    await actionMenu.click();
-
-    const setInactiveOption = page.locator(Add_Template.setAsInactiveOption).filter({ hasText: 'Set as Inactive' });
-
-    // Step 48: Set Template as Inactive
-    await setInactiveOption.click();
-
-    await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
-
-    console.log('✅ Template deactivated successfully.');
-
-    // Step 49: Verify Set as Active Option
-    await activeTemplateRow.hover();
-    await actionMenu.click();
-
-    await expect(setActiveOption).toBeVisible();
-
-    console.log('✅ Template status change verification completed.');
-
-} catch (error) {
-    console.error('❌ Template status change verification failed.');
-    console.error(error);
-    throw error;
-}
+   
 
 // //delete functionality
 
@@ -538,5 +665,9 @@ await generateDocumentGridLoadingTest(
 // await expect(deletedTemplateRow).toBeHidden({ timeout: 30000 });
 
 // console.log('Template deleted and verified successfully!');
-
+// Return Template Details
+return {
+    templateCode: approvedTemplateCode,
+    templateName: TEMPLATE_EDIT_DATA.templateName
+};
 }

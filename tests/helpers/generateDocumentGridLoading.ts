@@ -70,11 +70,9 @@ export async function generateDocumentGridLoadingTest(
       await expect(templateOption.first()).toBeVisible({timeout: 30000});
       await templateOption.first().click();
       await expect(template).toContainText(templateCode);
-      console.log('✅ Active template selected successfully.');
-
+      
     // Step 4: Upload JSON file
      const jsonFile = path.resolve(__dirname,'../../fixtures',GENERATE_DOCUMENT_DATA.jsonFile);
-
      await page.locator(GENERATE_DOCUMENT_LOCATORS.fileUpload).setInputFiles(jsonFile);
      await expect(page.getByText(GENERATE_DOCUMENT_DATA.jsonFile, { exact: true })).toHaveCount(1);
      console.log('✅ JSON file uploaded successfully.');
@@ -92,17 +90,34 @@ export async function generateDocumentGridLoadingTest(
      await expect(grid.getByRole('columnheader', {name: GENERATE_DOCUMENT_LOCATORS.templateNameHeader,exact: true})).toHaveCount(1);
      await expect(grid.getByRole('columnheader', {name: GENERATE_DOCUMENT_LOCATORS.templateCodeHeader,exact: true})).toHaveCount(1);
 
-    // Step 7: Verify generated record
+    // Step 7: Verify Generated Record
 const generatedRow = page.locator(GENERATE_DOCUMENT_LOCATORS.generatedRows)
     .filter({ hasText: templateCode });
 
 await expect(generatedRow.first()).toBeVisible({ timeout: 30000 });
+
+// Verify Template Name
 await expect(generatedRow.first()).toContainText(templateName);
-await expect(generatedRow.first()).toContainText(templateCode);
 
-console.log('✅ Generated document verified successfully.');
+// Get Actual Template Code from Generated Documents Grid
+const generatedTemplateCode = (
+    await generatedRow.first()
+        .locator(GENERATE_DOCUMENT_LOCATORS.templateCodeCell)
+        .innerText()
+).trim();
 
-        console.log('✅ Generated Documents grid verified successfully.');
+// Verify Generated Code matches Active Template Code
+expect(generatedTemplateCode).toBe(templateCode);
+
+// Final Console Verification
+console.log('\n📋 GENERATED DOCUMENT - GRID VERIFICATION');
+console.log('Grid Name              : Generated Documents');
+console.log('Template Name          :', templateName);
+console.log('Active Template Code   :', templateCode);
+console.log('Generated Template Code:', generatedTemplateCode);
+console.log('Verification           : Template Code Matched');
+
+console.log('✅ Generated Documents grid verified successfully.');
 
     } catch (error) {
         console.error('❌ Generate Document verification failed.');

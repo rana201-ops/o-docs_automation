@@ -1,46 +1,40 @@
-
 import { expect, Page } from '@playwright/test';
 
-// LOCATORS: Stores selectors used to identify application elements
+// LOCATORS
 const DOC_MANAGE_LOCATORS = {
-    docManagement: 'Doc Management',                                                   // Doc Management navigation link
-    totalRecords: '[data-ref="lbRecordCount"]',                                        // Total records count in grid pagination
-    expectedUrl: 'https://qa.outamatedocs.com/#/app/doc-processing/doc-management',    // Expected page URL
+    docManagement: 'Doc Management',
+    totalRecords: '[data-ref="lbRecordCount"]',
+    expectedUrl: 'https://qa.outamatedocs.com/#/app/doc-processing/doc-management',
     loadingSpinner: 'ngx-spinner',
 };
 
-// Main function: Opens Doc Management and verifies total grid records
+// Main function
 export async function docManagementGridLoadingTest(page: Page) {
 
     console.log('\n📋 DOC MANAGEMENT VERIFICATION STARTED');
 
-    try {
-        // Step 1: Click on Doc Management from the navigation menu
-        await page.getByRole('link', { name: DOC_MANAGE_LOCATORS.docManagement }).click();
+    await page.getByRole('link', { name: DOC_MANAGE_LOCATORS.docManagement }).click();
 
-        // Step 2: Verify that the Doc Management page URL is correct
-        await expect(page).toHaveURL(DOC_MANAGE_LOCATORS.expectedUrl);
+    await expect(page).toHaveURL(DOC_MANAGE_LOCATORS.expectedUrl);
 
-        // Step 3: Locate the total records count in grid pagination
-        const records = page.locator(DOC_MANAGE_LOCATORS.totalRecords);
-         // Wait for loader to disappear
-await page.locator(DOC_MANAGE_LOCATORS.loadingSpinner)
-    .waitFor({ state: 'hidden' });
+    await page.locator(DOC_MANAGE_LOCATORS.loadingSpinner)
+        .waitFor({ state: 'hidden', timeout: 60000 });
 
-       
+    const records = page.locator(DOC_MANAGE_LOCATORS.totalRecords);
+    await records.waitFor({ state: 'visible' });
 
-       // Get total record count
-const recordCount = (await records.textContent())?.trim();
+    // Wait for grid count to load
+    await expect(records).not.toHaveText('0', { timeout: 30000 });
 
-console.log('Total Records:', recordCount);
+    const recordCount = (await records.innerText()).trim();
+    const totalRecords = Number(recordCount);
 
-        // Step 7: Print the total record count and success message
-        console.log('Total Records:', recordCount);
-        console.log('✅ DOC MANAGEMENT GRID VERIFIED SUCCESSFULLY.\n');
-
-    } catch (error) {
-        // Print failure message if any verification step fails
-        console.log('❌ DOC MANAGEMENT GRID VERIFICATION FAILED.\n');
-        throw error;
+    if (totalRecords > 0) {
+        console.log(`✅ DOC MANAGEMENT GRID VERIFICATION PASSED | Total Records: ${totalRecords}`);
+    } else {
+        console.log('❌ DOC MANAGEMENT GRID VERIFICATION FAILED | No records found.');
     }
+
+    // Assertion
+    expect(totalRecords).toBeGreaterThan(0);
 }

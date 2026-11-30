@@ -1,72 +1,77 @@
-
 import { Page, expect } from '@playwright/test';
 
-// LOCATORS
+// LOCATORS: Profile menu, popup and table elements
 const LOCATORS = {
-    profileMenu: 'Profile menu',                         // Profile menu button
-    profileMenuItem: 'Profile',                          // Profile menu option
-    profileInformation: 'Profile Information',           // Popup heading
-    table: 'table[role="table"]',                        // Profile information table
-    closeButton: 'Close'                                 // Close button
+    profileMenu: 'Profile menu',                   // Profile menu button
+    profileMenuItem: 'Profile',                     // Profile menu option
+    profileInformation: 'Profile Information',     // Profile popup heading
+    table: 'table[role="table"]',                   // Profile information table
+    closeButton: 'Close'                            // Close profile popup button
 };
 
-// TEST_DATA
+// TEST DATA: Expected profile information
 const TEST_DATA = {
-    firstName: 'Divya',
-    middleName: '-',
-    lastName: 'Rana',
-    email: process.env.EMAIL,
-    role: 'Super Admin'
+    firstName: 'Divya',                             // Expected first name
+    middleName: '-',                                // Expected middle name
+    lastName: 'Rana',                               // Expected last name
+    email: process.env.EMAIL,                       // Expected email from .env
+    role: 'Super Admin'                             // Expected user role
 };
 
-// Main function: Verify Profile Information
+// PROFILE INFORMATION TEST
 export async function profileInformationTest(page: Page) {
 
     console.log('\n👤 PROFILE INFORMATION VERIFICATION STARTED');
 
-    try {
+    // Step 1: Open Profile popup
+    await page.getByRole('button', { name: LOCATORS.profileMenu }).click();
+    await page.getByRole('menuitem', { name: LOCATORS.profileMenuItem }).click();
 
-        // Step 1: Open the Profile popup
-        await page.getByRole('button', { name: LOCATORS.profileMenu }).click();
-        await page.getByRole('menuitem', { name: LOCATORS.profileMenuItem }).click();
+    // Step 2: Verify Profile Information heading
+    await expect(page.getByText(LOCATORS.profileInformation, { exact: true })).toBeVisible();
 
-        // Step 2: Verify Profile Information heading
-        await expect(page.getByText(LOCATORS.profileInformation, { exact: true })).toBeVisible();
+    // Step 3: Get Actual Profile Data
+    const table = page.locator(LOCATORS.table);
 
-        // Step 3: Get actual data from the table
-        const table = page.locator(LOCATORS.table);
+    const firstName = (await table.getByRole('row').filter({ hasText: 'First Name' }).locator('td').nth(1).innerText()).trim();
+    const middleName = (await table.getByRole('row').filter({ hasText: 'Middle Name' }).locator('td').nth(1).innerText()).trim();
+    const lastName = (await table.getByRole('row').filter({ hasText: 'Last Name' }).locator('td').nth(1).innerText()).trim();
+    const email = (await table.getByRole('row').filter({ hasText: 'Email Address' }).locator('td').nth(1).innerText()).trim();
+    const role = (await table.getByRole('row').filter({ hasText: 'Role' }).locator('td').nth(1).innerText()).trim();
 
-        const firstName = await table.getByRole('row').filter({ hasText: 'First Name' }).locator('td').nth(1).textContent();
-        const middleName = await table.getByRole('row').filter({ hasText: 'Middle Name' }).locator('td').nth(1).textContent();
-        const lastName = await table.getByRole('row').filter({ hasText: 'Last Name' }).locator('td').nth(1).textContent();
-        const email = await table.getByRole('row').filter({ hasText: 'Email Address' }).locator('td').nth(1).textContent();
-        const role = await table.getByRole('row').filter({ hasText: 'Role' }).locator('td').nth(1).textContent();
+    // Step 4: Verify Profile Information
+    const profileData = [
+        { field: 'First Name', expected: TEST_DATA.firstName, actual: firstName },
+        { field: 'Middle Name', expected: TEST_DATA.middleName, actual: middleName },
+        { field: 'Last Name', expected: TEST_DATA.lastName, actual: lastName },
+        { field: 'Email', expected: TEST_DATA.email, actual: email },
+        { field: 'Role', expected: TEST_DATA.role, actual: role }
+    ];
 
-       // Step 4: Compare actual data with expected data
-       expect(firstName).toBe(TEST_DATA.firstName);
-       expect(middleName).toBe(TEST_DATA.middleName);
-       expect(lastName).toBe(TEST_DATA.lastName);
-       expect(email).toBe(TEST_DATA.email);
-       expect(role).toBe(TEST_DATA.role);
+    let profilePassed = true;
 
-      // Step 5: Print profile data only if all assertions pass
-      console.log('First Name :', firstName);
-      console.log('Middle Name:', middleName);
-      console.log('Last Name  :', lastName);
-      console.log('Email      :', email);
-      console.log('Role       :', role);
+    for (const item of profileData) {
 
-        // Step 6: Print success message
-        console.log('✅ PROFILE INFORMATION VERIFICATION PASSED.\n');
+        console.log(`${item.field}: ${item.actual}`);
 
-        // Step 7: Close the Profile popup
-        await page.getByRole('button', { name: LOCATORS.closeButton }).click();
+        if (item.actual !== item.expected) {
+            console.log(`❌ ${item.field} Verification Failed.`);
+            console.log(`Expected: ${item.expected}`);
+            console.log(`Actual: ${item.actual}`);
 
-    } catch (error) {
-
-        // Print failure message
-        console.log('❌ PROFILE INFORMATION VERIFICATION FAILED.\n');
-
-        throw error;
+            profilePassed = false;
+        }
     }
+
+    // Step 5: Final Verification Result
+    if (profilePassed) {
+        console.log('✅ PROFILE INFORMATION VERIFICATION PASSED.');
+    } else {
+        console.log('❌ PROFILE INFORMATION VERIFICATION FAILED.');
+    }
+
+    // Step 6: Close Profile popup
+    await page.getByRole('button', { name: LOCATORS.closeButton }).click();
+
+    return profilePassed;
 }

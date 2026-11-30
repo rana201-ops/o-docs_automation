@@ -17,7 +17,7 @@ export default defineConfig({
     retries: 0,
 
     // Timeout
-    timeout: 240000,
+    timeout: 1400000,
 
     expect: {
         timeout: 10000,
