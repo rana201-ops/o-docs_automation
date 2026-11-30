@@ -4,29 +4,28 @@ import { verifyVersionHistory } from './versionHistory.js';
 
 // REJECTION LOCATORS
 const REJECTION_LOCATORS = {
-    templateLibrary: 'a.nav-item[href="#/app/template-management/templates"]',
-    searchBox: 'Search keyword',
-    actionMenu: 'intd-grid-actions button:has(span.pi-ellipsis-v)',
-    loader: 'ngx-spinner',
-    submitButton: 'Submit For Approval',
-    reviewApproval: 'a.nav-item[href="#/app/template-management/template-approval"]',
-    reviewOption: 'li.p-menu-item[aria-label="Review"]',
-    rejectButton: 'Reject',
-    rejectionReason: 'textarea[formcontrolname="reason"]',
-    submitRejection: 'Submit Rejection',
-    reviewApprovalUrl: 'https://qa.outamatedocs.com/#/app/template-management/template-approval',
-    reviewApprovalHeading: 'div.text-lg.font-semibold.text-color',
-    templateRow: '.ag-row[role="row"]',
-    myRejections: 'a.nav-item[href="#/app/template-management/my-rejections"]',
-myRejectionsUrl: /my-rejections/,
-myRejectionsHeading: 'My Rejections',
-resolveRejectionUrl: /template-rejection/,
-resolveRejectionHeading: 'Resolve Rejection',
-updateDraftButton: 'p-button[label="Update Draft"] button',
-fileInput: 'intd-file-upload input[type="file"]',
-resubmitButton: 'p-button[label="Submit For Approval"] button',
-};
-
+    templateLibrary: 'a.nav-item[href="#/app/template-management/templates"]',               // Template Library sidebar link
+    searchBox: 'Search keyword',                                                             // Search box to find template
+    actionMenu: 'intd-grid-actions button:has(span.pi-ellipsis-v)',                          // Template action menu (three dots)
+    loader: 'ngx-spinner',                                                                   // Loading spinner
+    submitButton: 'Submit For Approval',                                                     // Submit template for approval button
+    reviewApproval: 'a.nav-item[href="#/app/template-management/template-approval"]',        // Review & Approval sidebar link
+    reviewOption: 'li.p-menu-item[aria-label="Review"]',                                     // Review option from action menu
+    rejectButton: 'Reject',                                                                  // Reject button
+    rejectionReason: 'textarea[formcontrolname="reason"]',                                   // Rejection reason text area
+    submitRejection: 'Submit Rejection',                                                       // Submit rejection button
+    reviewApprovalUrl: 'https://qa.outamatedocs.com/#/app/template-management/template-approval',  // Review & Approval page URL
+    reviewApprovalHeading: 'div.text-lg.font-semibold.text-color',                                 // Review & Approval page heading
+    templateRow: '.ag-row[role="row"]',                                                            // Template row in grid
+    myRejections: 'a.nav-item[href="#/app/template-management/my-rejections"]',                    // My Rejections sidebar link
+    myRejectionsUrl: /my-rejections/,                                                              // My Rejections page URL
+    myRejectionsHeading: 'My Rejections',                                                          // My Rejections page heading
+    resolveRejectionUrl: /template-rejection/,                                                     // Resolve Rejection page URL
+    resolveRejectionHeading: 'Resolve Rejection',                                                  // Resolve Rejection page heading
+    updateDraftButton: 'p-button[label="Update Draft"] button',                                    // Update Draft button
+    fileInput: 'intd-file-upload input[type="file"]',                                              // File upload input
+    resubmitButton: 'p-button[label="Submit For Approval"] button',                                // Resubmit For Approval button
+};``
 // REJECTION TEST
 export async function rejectionTest(
     page: Page,
