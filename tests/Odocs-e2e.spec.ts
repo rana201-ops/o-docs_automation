@@ -14,9 +14,13 @@ test('Odocs-e2e', async ({ page }) => {
    const profilePassed = await profileInformationTest(page);                 // Profile Information Verification
    const docManagementPassed = await docManagementGridLoadingTest(page);     // Doc Management Grid Verification
    const templateDetails = await templateLibraryTest(page);                  // Template Library Verification
-
+   
    await generateDocumentGridLoadingTest(page,templateDetails.templateCode,templateDetails.templateName); // Generate Document and Grid Verification
-   await rejectionTest(page,templateDetails.templateName); // Rejection Verification
+  await rejectionTest(
+    page,
+    templateDetails.templateName,
+    templateDetails.templateCode
+); // Rejection Verification
 
 
     // Final Assertion

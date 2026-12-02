@@ -27,7 +27,7 @@ const REJECTION_LOCATORS = {
     updateDraftButton: 'p-button[label="Update Draft"] button',                                    // Update Draft button
     fileInput: 'intd-file-upload input[type="file"]',                                              // File upload input
     resubmitButton: 'p-button[label="Submit For Approval"] button',                                // Resubmit For Approval button
-};``
+};
 // REJECTION TEST
 export async function rejectionTest(
     page: Page,
@@ -464,4 +464,49 @@ await generateDocumentGridLoadingTest(
 console.log(
     `✅ PASS: VERSION 2 DOCUMENT GENERATION VERIFIED | Template: ${templateName}`
 );
+
+// Step 11: Set Same Template as Inactive
+
+console.log('\n📋 SET TEMPLATE AS INACTIVE');
+
+// Navigate back to Template Library
+await page.locator(REJECTION_LOCATORS.templateLibrary).click();
+
+await expect(page).toHaveURL(/template-management\/templates/);
+await expect(page.locator(REJECTION_LOCATORS.loader))
+    .toBeHidden({ timeout: 60000 });
+
+// Search Same Template
+const librarySearch = page.getByPlaceholder(REJECTION_LOCATORS.searchBox);
+await librarySearch.fill(templateName);
+
+// Locate Template
+const inactiveTemplateRow = page.locator('.ag-row[role="row"]')
+    .filter({ hasText: templateName }).first();
+
+await expect(inactiveTemplateRow).toBeVisible({ timeout: 30000 });
+
+// Open Action Menu
+await inactiveTemplateRow.hover();
+await page.locator(REJECTION_LOCATORS.actionMenu).first().click();
+
+// Select Set as Inactive
+const inactiveOption = page.locator('li#toggleStatus')
+    .filter({ hasText: 'Set as Inactive' });
+
+await expect(inactiveOption).toBeVisible();
+await inactiveOption.click();
+
+// Verify Inactive Status
+await expect(page.locator(REJECTION_LOCATORS.loader))
+    .toBeHidden({ timeout: 60000 });
+
+await expect(
+    page.locator('.ag-row[role="row"]')
+        .filter({ hasText: templateName })
+        .locator('[col-id="status"]')
+).toHaveText('Inactive');
+
+console.log(`✅ PASS: TEMPLATE SET AS INACTIVE | Template: ${templateName}`);
+
 }
