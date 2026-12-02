@@ -1,7 +1,9 @@
 
 import { Page, expect } from '@playwright/test';
 import { verifyVersionHistory } from './versionHistory.js';
-
+import { approveTemplate } from './approval.js';
+import { verifyChangeLogs } from './changeLogs.js';
+import { generateDocumentGridLoadingTest } from './generateDocumentGridLoading.js';
 // REJECTION LOCATORS
 const REJECTION_LOCATORS = {
     templateLibrary: 'a.nav-item[href="#/app/template-management/templates"]',               // Template Library sidebar link
@@ -29,7 +31,8 @@ const REJECTION_LOCATORS = {
 // REJECTION TEST
 export async function rejectionTest(
     page: Page,
-    templateName: string
+    templateName: string,
+    templateCode: string
 ) {
     console.log('\n🚫 REJECTION FLOW STARTED');
 
@@ -45,8 +48,7 @@ export async function rejectionTest(
     await page.locator(REJECTION_LOCATORS.templateLibrary).click();
 
     await expect(page).toHaveURL(/template-management\/templates/);
-    await expect(page.locator(REJECTION_LOCATORS.loader))
-        .toBeHidden({ timeout: 30000 });
+    await expect(page.locator(REJECTION_LOCATORS.loader)).toBeHidden({ timeout: 30000 });
 
     // Step 2: Search Template
     const searchBox = page.getByPlaceholder(REJECTION_LOCATORS.searchBox);
@@ -59,13 +61,8 @@ export async function rejectionTest(
 
     // Step 3: Open Edit
     await templateRow.hover();
-
     await page.locator(REJECTION_LOCATORS.actionMenu).first().click();
-
-    await page.getByRole('menuitem', {
-        name: 'Edit',
-        exact: true
-    }).click();
+    await page.getByRole('menuitem', {name: 'Edit',exact: true}).click();
 
     // Step 4: Upload Updated Document
     const fileInput = page.locator('input[type="file"]');
@@ -74,10 +71,7 @@ export async function rejectionTest(
     console.log(`✅ New Document Uploaded: ${updatedFileName}`);
 
     // Step 5: Submit For Approval
-    const submitApproval = page.getByRole('button', {
-        name: REJECTION_LOCATORS.submitButton,
-        exact: true
-    });
+    const submitApproval = page.getByRole('button', {name: REJECTION_LOCATORS.submitButton,exact: true});
 
     await expect(submitApproval).toBeEnabled();
     await submitApproval.click();
@@ -85,8 +79,7 @@ export async function rejectionTest(
     console.log('✅ Template Submitted For Approval.');
 
     // Step 6: Open Version History
-    await expect(page.locator(REJECTION_LOCATORS.loader))
-        .toBeHidden({ timeout: 30000 });
+    await expect(page.locator(REJECTION_LOCATORS.loader)).toBeHidden({ timeout: 30000 });
 
     templateRow = page.locator('.ag-row[role="row"]')
         .filter({ hasText: templateName }).first();
@@ -227,7 +220,10 @@ if (await Heading.innerText() === REJECTION_LOCATORS.myRejectionsHeading) {
 }
 await expect(Heading).toHaveText(REJECTION_LOCATORS.myRejectionsHeading);
 
-// Step 17: Search Template
+ // Step 17: Search Template In My Rejections
+console.log('\n🔍 SEARCH REJECTED TEMPLATE');
+
+await searchBox.fill('');
 await searchBox.fill(templateName);
 
 await expect(page.locator(REJECTION_LOCATORS.loader))
@@ -236,40 +232,56 @@ await expect(page.locator(REJECTION_LOCATORS.loader))
 templateRow = page.locator(REJECTION_LOCATORS.templateRow)
     .filter({ hasText: templateName }).first();
 
-if (await templateRow.isVisible()) {
+const rejectedTemplateCount = await templateRow.count();
+
+if (rejectedTemplateCount > 0) {
+
+    await expect(templateRow).toBeVisible();
 
     console.log(`✅ Template Found In My Rejections: ${templateName}`);
 
     // Step 18: Action Menu → Review
     await templateRow.hover();
-    await page.locator(REJECTION_LOCATORS.actionMenu).first().click();
-    await page.locator(REJECTION_LOCATORS.reviewOption).click();
+
+    const actionMenu = page.locator(
+        REJECTION_LOCATORS.actionMenu
+    ).first();
+
+    await expect(actionMenu).toBeVisible({ timeout: 15000 });
+    await actionMenu.click();
+
+    const reviewOption = page.locator(
+        REJECTION_LOCATORS.reviewOption
+    );
+
+    await expect(reviewOption).toBeVisible({ timeout: 15000 });
+    await reviewOption.click();
 
     console.log('✅ Clicked Review.');
+// Step 19: Verify Resolve Rejection Page
+console.log('\n📋 RESOLVE REJECTION PAGE VERIFICATION');
 
-} else {
-    console.log(`❌ Template Not Found In My Rejections: ${templateName}`);
+await expect(page).toHaveURL(
+    REJECTION_LOCATORS.resolveRejectionUrl,
+    { timeout: 30000 }
+);
+
+console.log('✅ Resolve Rejection URL Verified.');
+
+const resolveHeading = page.locator(
+    REJECTION_LOCATORS.reviewApprovalHeading
+);
+
+await expect(resolveHeading).toBeVisible({ timeout: 15000 });
+
+await expect(resolveHeading).toHaveText(
+    REJECTION_LOCATORS.resolveRejectionHeading
+);
+
+console.log('✅ Resolve Rejection Heading Verified.');
+console.log('✅ Resolve Rejection Page Opened Successfully.');
 }
 
-// Step 19: Verify Review Page From My Rejections
-console.log('\n📋 MY REJECTIONS - REVIEW PAGE VERIFICATION');
-
-await expect(page.locator(REJECTION_LOCATORS.loader))
-    .toBeHidden({ timeout: 60000 });
-
-const resolveHeading = page.locator(REJECTION_LOCATORS.reviewApprovalHeading);
-
-if (
-    page.url().includes('/template-rejection/') &&
-    await resolveHeading.innerText() === REJECTION_LOCATORS.resolveRejectionHeading
-) {
-    console.log('✅ My Rejections Review Page Opened Successfully.');
-} else {
-    console.log('❌ My Rejections Review Page Failed to Open.');
-}
-
-await expect(page).toHaveURL(REJECTION_LOCATORS.resolveRejectionUrl);
-await expect(resolveHeading).toHaveText(REJECTION_LOCATORS.resolveRejectionHeading);
 // Step 20: Update Draft - Upload Resubmitted Version
 console.log('\n📄 RESUBMIT UPDATED DRAFT');
 
@@ -315,4 +327,141 @@ await expect(templateRow).toBeVisible({ timeout: 30000 });
 
 console.log(`✅ Resubmitted Template Found In Review & Approval: ${templateName}`);
 console.log('✅ Template Successfully Sent Back For Review.');
+
+// ==================== VERSION 2 APPROVAL ====================
+
+await approveTemplate(
+    page,
+    templateName,
+    '2'
+);
+
+// ==================== PUBLISH VERSION 2 ====================
+
+console.log('\n📋 PUBLISH VERSION 2');
+
+// Step 1: Find Template and Open Edit
+await expect(page.locator(REJECTION_LOCATORS.loader)).toBeHidden({ timeout: 60000 });
+const editTemplateRow = page.locator('.ag-row[role="row"]').filter({ hasText: templateName }).first();
+await expect(editTemplateRow).toBeVisible({ timeout: 30000 });
+await editTemplateRow.hover();
+await page.locator(REJECTION_LOCATORS.actionMenu).first().click();
+
+const editOption = page.getByRole('menuitem', { name: 'Edit',exact: true
+});
+
+await expect(editOption).toBeVisible();
+await editOption.click();
+
+// Step 2: Verify Edit Template Page
+await expect(page).toHaveURL(/template-form/, { timeout: 30000 });
+await expect(page.locator(REJECTION_LOCATORS.loader)).toBeHidden({ timeout: 60000 });
+
+// Step 3: Locate Version 2
+const version2Row = page.locator('.ag-row[role="row"]:has([col-id="version"]:text-is("2"))');
+await expect(version2Row).toBeVisible({ timeout: 30000 });
+
+// Step 4: Open Version 2 Publish Option
+await version2Row.hover();
+await page.locator(REJECTION_LOCATORS.actionMenu).first().click();
+
+const publishOption = page.getByRole('menuitem', {name: 'Publish',exact: true});
+
+await expect(publishOption).toBeVisible();
+await publishOption.click();
+
+// Step 5: Confirm Version 2 Publish
+const publishButton = page.getByRole('button', {name: 'Publish Version 2',exact: true});
+
+await expect(publishButton).toBeVisible({ timeout: 15000 });
+await publishButton.click();
+
+
+// Step 6: Submit Edit Template Form
+const submitButton = page.locator('p-card .p-card-footer p-button:has-text("Submit") button');
+
+await expect(submitButton).toBeVisible({ timeout: 15000 });
+await submitButton.click();
+await expect(page).toHaveURL(/template-management\/templates/,{ timeout: 30000 });
+
+await expect(page.locator(REJECTION_LOCATORS.loader)).toBeHidden({ timeout: 60000 });
+
+// Step 7: Verify Active Version 2 in Template Library Grid
+const librarySearchBox = page.getByPlaceholder(REJECTION_LOCATORS.searchBox);
+await librarySearchBox.fill(templateName);
+const publishedTemplateRow = page.locator('.ag-row[role="row"]').filter({ hasText: templateName }).first();
+
+
+// Get actual Active Version
+const activeVersion = (await publishedTemplateRow.locator('[col-id="version"]').textContent())?.trim();
+
+// Final PASS / FAIL
+if (activeVersion === '2') {
+    console.log(`✅ PASS: VERSION 2 PUBLISHED SUCCESSFULLY | Template: ${templateName}`);
+
+} else {
+         console.log(
+        `❌ FAIL: Active Version ${activeVersion ?? 'Not Found'} | Expected: 2 | Template: ${templateName}`);
+
+    expect(activeVersion,
+`Active Version 2 Verification Failed | Template: ${templateName}`
+    ).toBe('2');
+}
+// Step 8: Open Version History
+await publishedTemplateRow.hover();
+const historyActionMenu = page.locator(REJECTION_LOCATORS.actionMenu).first();
+
+await expect(historyActionMenu).toBeVisible({ timeout: 15000 });
+await historyActionMenu.click();
+
+const versionHistoryOption = page.locator('li.p-menu-item[aria-label="Version History"]');
+
+await expect(versionHistoryOption).toBeVisible();
+await versionHistoryOption.click();
+
+// Verify Version 2 History
+await verifyVersionHistory(
+    page,
+    true,
+    resubmittedFile,
+    '',
+    '2'
+);
+// Step 9: Version 2 Change Logs Verification
+
+const changeLogsPassed = await verifyChangeLogs(
+    page,
+    'Version 2',
+    templateName,
+    ['Active Version'],
+    {
+        'Active Version': '2'
+    }
+);
+
+expect(
+    changeLogsPassed,
+    `Version 2 Change Logs Verification Failed | Template: ${templateName}`
+).toBe(true);
+
+console.log(
+    `✅ PASS: VERSION 2, VERSION HISTORY AND CHANGE LOGS VERIFIED | Template: ${templateName}`
+);
+
+// Step 10: Generate Document Using Version 2 Template
+
+console.log('\n📄 VERSION 2 DOCUMENT GENERATION');
+
+console.log('Template Name:', templateName);
+console.log('Template Code:', templateCode);
+
+await generateDocumentGridLoadingTest(
+    page,
+    templateCode,
+    templateName
+);
+
+console.log(
+    `✅ PASS: VERSION 2 DOCUMENT GENERATION VERIFIED | Template: ${templateName}`
+);
 }

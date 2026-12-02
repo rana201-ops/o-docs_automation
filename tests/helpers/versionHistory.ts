@@ -7,7 +7,8 @@ export async function verifyVersionHistory(
     page: Page,
     afterApproval: boolean,
     expectedFileName = '',
-    expectedFileSize = ''
+    expectedFileSize = '',
+    expectedVersion = '1'
 ) {
 
     console.log('\n📋 VERSION HISTORY VERIFICATION STARTED');
@@ -49,9 +50,9 @@ await expect(row).toBeVisible({ timeout: 30000 });
             // Verify After Approval
 
             if (
-                version === '1' &&
+                version === expectedVersion &&
                 status === 'Approved' &&
-                active === 'Active'
+                active === 'Active'              
             ) {
 
                 console.log('✅ VERSION HISTORY VERIFICATION PASSED');
@@ -60,9 +61,8 @@ await expect(row).toBeVisible({ timeout: 30000 });
 
                 console.log('\n❌ VERSION HISTORY VERIFICATION FAILED');
 
-                if (version !== '1')
-                    console.log(`Version | Expected: 1 | Actual: ${version}`);
-
+                if (version !== expectedVersion)
+                  console.log(`Version | Expected: ${expectedVersion} | Actual: ${version}`);
                 if (status !== 'Approved')
                     console.log(`Status | Expected: Approved | Actual: ${status}`);
 

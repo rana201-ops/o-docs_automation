@@ -6,6 +6,7 @@ import { statSync } from 'fs';
 import { faker } from '@faker-js/faker';
 import { verifyVersionHistory } from './versionHistory.js';
 import { verifyChangeLogs } from './changeLogs.js';
+import { approveTemplate } from './approval.js';
 //import { generateDocumentGridLoadingTest } from './generateDocumentGridLoading.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -64,27 +65,27 @@ const View_Template = {
     templateName: '.p-chip-label'             // Template name displayed at top
 };
 
+// CHANGE LOGS LOCATORS
 const CHANGE_LOGS_LOCATORS = {
-    changeLogsOption: 'Change Logs',
-    changeLogsPage: 'intd-template-change-logs',
-    gridRows: '.ag-row[role="row"]',
-    fieldName: '[role="gridcell"][col-id="change"]',
-    description: '[role="gridcell"][col-id="description"]'
+    changeLogsOption: 'Change Logs',                      // Change Logs option-action menu
+    changeLogsPage: 'intd-template-change-logs',          // Change Logs page container
+    gridRows: '.ag-row[role="row"]',                      // Rows displayed in Change Logs grid
+    fieldName: '[role="gridcell"][col-id="change"]',       // Field name column
+    description: '[role="gridcell"][col-id="description"]' // Description column containing field values
 };
 
-// GRID LOCATORS
+// TEMPLATE GRID LOCATORS
 const GRID_LOCATORS = {
-    templateCode: '[col-id="productCode"]',
-    templateName: '[col-id="name"]',
-    department: '[col-id="department"]',
-    documentType: '[col-id="documentType"]',
-    subDocumentType: '[col-id="subDocumentType"]',
-    state: '[col-id="state"]',
-    activeVersion: '[col-id="version"]',
-    description: '[col-id="description"]',
-    status: '[col-id="status"]'
+    templateCode: '[col-id="productCode"]',                    // Template Code 
+    templateName: '[col-id="name"]',                           // Template Name 
+    department: '[col-id="department"]',                       // Department 
+    documentType: '[col-id="documentType"]',                   // Document Type 
+    subDocumentType: '[col-id="subDocumentType"]',             // Sub Document Type 
+    state: '[col-id="state"]',                                 // State 
+    activeVersion: '[col-id="version"]',                       // Active Version 
+    description: '[col-id="description"]',                     // Description 
+    status: '[col-id="status"]'                                // Status 
 };
-
 // TEST_DATA: Data used during template creation
 const TEMPLATE_DATA = {
     templateName: `QA_Automation_Template_${faker.string.alphanumeric(6).toUpperCase()}`,
@@ -478,95 +479,102 @@ await verifyChangeLogs(
     }
 );
 
-// ==================== REVIEW & APPROVAL ====================
+// // ==================== REVIEW & APPROVAL ====================
  
- console.log(`\n📋Approval flow`);
+//  console.log(`\n📋Approval flow`);
 
-try {
-    // Step 34: Open Review & Approval
-    await page.locator(Add_Template.reviewApproval).click();
-    await expect(page).toHaveURL( 'https://qa.outamatedocs.com/#/app/template-management/template-approval');
-    await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
+// try {
+//     // Step 34: Open Review & Approval
+//     await page.locator(Add_Template.reviewApproval).click();
+//     await expect(page).toHaveURL( 'https://qa.outamatedocs.com/#/app/template-management/template-approval');
+//     await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
 
-    const approvalSearchBox = page.getByPlaceholder(Add_Template.searchBox);
+//     const approvalSearchBox = page.getByPlaceholder(Add_Template.searchBox);
 
-// Function to Complete Each Approval Stage
-async function approveTemplateStage(stageName: string) {
+// // Function to Complete Each Approval Stage
+// async function approveTemplateStage(stageName: string) {
 
-    // Search Updated Template
-    await approvalSearchBox.fill(TEMPLATE_EDIT_DATA.templateName);
+//     // Search Updated Template
+//     await approvalSearchBox.fill(TEMPLATE_EDIT_DATA.templateName);
 
-    // Locate Updated Template Row
-    const reviewTemplateRow = page.getByRole('row').filter({hasText: TEMPLATE_EDIT_DATA.templateName});
-    await expect(reviewTemplateRow).toHaveCount(1, {timeout: 30000});
-    await expect(reviewTemplateRow).toBeVisible();
+//     // Locate Updated Template Row
+//     const reviewTemplateRow = page.getByRole('row').filter({hasText: TEMPLATE_EDIT_DATA.templateName});
+//     await expect(reviewTemplateRow).toHaveCount(1, {timeout: 30000});
+//     await expect(reviewTemplateRow).toBeVisible();
 
-    // Hover Over Template Row
-    await reviewTemplateRow.hover();
+//     // Hover Over Template Row
+//     await reviewTemplateRow.hover();
 
-    // Locate and Open Action Menu
-    const actionMenu = page.locator(Add_Template.actionMenu).first();
-    await actionMenu.click();
+//     // Locate and Open Action Menu
+//     const actionMenu = page.locator(Add_Template.actionMenu).first();
+//     await actionMenu.click();
 
-    // Click Review
-    await page.locator(Add_Template.reviewOption).click();
+//     // Click Review
+//     await page.locator(Add_Template.reviewOption).click();
 
-    // Verify Review Screen
-    await expect(page).toHaveURL(/template-review/, {timeout: 60000});
-    await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
+//     // Verify Review Screen
+//     await expect(page).toHaveURL(/template-review/, {timeout: 60000});
+//     await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
 
-    // Approve Template
-    await page.getByRole('button', {name: Add_Template.approveButton,exact: true}).click();
+//     // Approve Template
+//     await page.getByRole('button', {name: Add_Template.approveButton,exact: true}).click();
 
-    // Confirm Approval
-    await page.getByRole('button', {name: Add_Template.confirmApprovalButton,exact: true}).click();
+//     // Confirm Approval
+//     await page.getByRole('button', {name: Add_Template.confirmApprovalButton,exact: true}).click();
 
-    // Wait for Approval Completion
-   await expect(page).toHaveURL(/template-review/);
+//     // Wait for Approval Completion
+//    await expect(page).toHaveURL(/template-review/);
 
-    await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
-    console.log(`✅ ${stageName} Approval Completed Successfully.`);
-}
+//     await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
+//     console.log(`✅ ${stageName} Approval Completed Successfully.`);
+// }
 
-    // Step 35: Business Approval
-    await approveTemplateStage('Business');
+//     // Step 35: Business Approval
+//     await approveTemplateStage('Business');
 
-    // Step 36: Legal Approval
-    await approveTemplateStage('Legal');
+//     // Step 36: Legal Approval
+//     await approveTemplateStage('Legal');
 
-    // Step 37: Compliance Approval
-    await approveTemplateStage('Compliance');
+//     // Step 37: Compliance Approval
+//     await approveTemplateStage('Compliance');
 
-    // Step 38: Open Template Library
-    await page.locator(Add_Template.templateLibrary).click();
-    await expect(page).toHaveURL('https://qa.outamatedocs.com/#/app/template-management/templates');
-    await expect(page.locator(Add_Template.loader)) .toBeHidden({ timeout: 60000 });
+//     // Step 38: Open Template Library
+//     await page.locator(Add_Template.templateLibrary).click();
+//     await expect(page).toHaveURL('https://qa.outamatedocs.com/#/app/template-management/templates');
+//     await expect(page.locator(Add_Template.loader)) .toBeHidden({ timeout: 60000 });
 
-    // Step 39: Search Approved Template
-    const librarySearchBox = page.getByPlaceholder(Add_Template.searchBox);
-    await librarySearchBox.fill(TEMPLATE_EDIT_DATA.templateName);
+//     // Step 39: Search Approved Template
+//     const librarySearchBox = page.getByPlaceholder(Add_Template.searchBox);
+//     await librarySearchBox.fill(TEMPLATE_EDIT_DATA.templateName);
 
-    // Step 40: Verify Approved Template in Grid
-    const activeTemplateRow = page.getByRole('row').filter({hasText: TEMPLATE_EDIT_DATA.templateName});
-    await expect(activeTemplateRow).toHaveCount(1, { timeout: 30000});
+//     // Step 40: Verify Approved Template in Grid
+//     const activeTemplateRow = page.getByRole('row').filter({hasText: TEMPLATE_EDIT_DATA.templateName});
+//     await expect(activeTemplateRow).toHaveCount(1, { timeout: 30000});
 
-    // Verify Version 1
-    await expect(activeTemplateRow.locator(GRID_LOCATORS.activeVersion)).toHaveText('1');
+//     // Verify Version 1
+//     await expect(activeTemplateRow.locator(GRID_LOCATORS.activeVersion)).toHaveText('1');
 
-    console.log('\n📋 APPROVAL VERIFICATION');
-    console.log('Template Name :', TEMPLATE_EDIT_DATA.templateName);
-    console.log('Business      : Approved');
-    console.log('Legal         : Approved');
-    console.log('Compliance    : Approved');
-    console.log('Version       : 1');
+//     console.log('\n📋 APPROVAL VERIFICATION');
+//     console.log('Template Name :', TEMPLATE_EDIT_DATA.templateName);
+//     console.log('Business      : Approved');
+//     console.log('Legal         : Approved');
+//     console.log('Compliance    : Approved');
+//     console.log('Version       : 1');
 
-    console.log('✅ All approval stages completed and Version 1 verified.\n');
+//     console.log('✅ All approval stages completed and Version 1 verified.\n');
 
-} catch (error) {
-    console.error('❌ FAIL: Template approval flow failed.\n');
-    console.error(error);
-    throw error;
-}
+// } catch (error) {
+//     console.error('❌ FAIL: Template approval flow failed.\n');
+//     console.error(error);
+//     throw error;
+// }
+// ==================== VERSION 1 APPROVAL ====================
+
+await approveTemplate(
+    page,
+    TEMPLATE_EDIT_DATA.templateName,
+    '1'
+);
 //......................VERSION HISTORY AFTER APPROVAL TEMPLATE.........................//
 await page.locator(Add_Template.actionMenu).click();
 await page.getByRole('menuitem', { name: 'Version History', exact: true }).click();
@@ -594,27 +602,19 @@ console.log(`Template Code: ${approvedTemplateCode}`);
 console.log(`Template Name: ${TEMPLATE_EDIT_DATA.templateName}`);
 
 // STEP 42: OPEN ACTION MENU
-
 await activeTemplateRow.hover();
 await page.locator(Add_Template.actionMenu).first().click({ timeout: 30000 });
 
 // STEP 43: SET AS ACTIVE
-
 await page.locator(Add_Template.setAsActiveOption).filter({ hasText: 'Set as Active' }).click();
-
 await expect(page.locator(Add_Template.loader)).toBeHidden({ timeout: 60000 });
 
 // STEP 44: VERIFY SUCCESS TOAST
 const successToast = page.locator('p-toast .p-toast-message').filter({ hasText: 'Template status updated successfully!'});
-
 await expect(successToast).toBeVisible({ timeout: 30000 });
-
 await expect(successToast).toContainText('Template status updated successfully!');
-
 console.log('✅ TEMPLATE STATUS: ACTIVE');
 console.log('✅ TEMPLATE STATUS VERIFICATION PASSED.');
-
-
 
 //CHANGE LOGS AFTER APPROVAL FLOW  
     const approvalExpectedFields = [
@@ -637,8 +637,6 @@ await verifyChangeLogs(
    
 
 // //delete functionality
-
-
 // // Step 46: Open Action Menu
 // await page.locator(LOCATORS.actionMenu).first().click();
 

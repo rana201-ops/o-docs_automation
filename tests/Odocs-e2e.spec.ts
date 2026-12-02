@@ -10,17 +10,13 @@ import { rejectionTest } from './helpers/rejection.js';
 // Complete OutamateDocs E2E
 test('Odocs-e2e', async ({ page }) => {
 
-    await loginTest(page); // Login and Dashboard Verification
-   const profilePassed = await profileInformationTest(page); // Profile Information Verification
-   const docManagementPassed = await docManagementGridLoadingTest(page); // Doc Management Grid Verification
-   const templateDetails = await templateLibraryTest(page); // Template Library Verification
+   await loginTest(page);                                                   // Login and Dashboard Verification
+   const profilePassed = await profileInformationTest(page);                 // Profile Information Verification
+   const docManagementPassed = await docManagementGridLoadingTest(page);     // Doc Management Grid Verification
+   const templateDetails = await templateLibraryTest(page);                  // Template Library Verification
 
-    await generateDocumentGridLoadingTest(page,templateDetails.templateCode,templateDetails.templateName); // Generate Document and Grid Verification
-
-    await rejectionTest(
-        page,
-        templateDetails.templateName
-    ); // Rejection Verification
+   await generateDocumentGridLoadingTest(page,templateDetails.templateCode,templateDetails.templateName); // Generate Document and Grid Verification
+   await rejectionTest(page,templateDetails.templateName); // Rejection Verification
 
 
     // Final Assertion
